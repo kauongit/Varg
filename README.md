@@ -91,5 +91,5 @@ Storage: In-memory Map → /data/lessons.json (Docker volume)
 6. **WhatsApp sharing** — Uses `wa.me` deep links, not the WhatsApp Business API.
 
 ## Live Demo
-
-> **Link:** _(deploy and paste URL here)_
+Please wait a bit for the link to load as we are students and cannot afford paid plans :)
+> **Link:** https://varg-hmpd.onrender.com
