@@ -7,7 +7,7 @@ Built for the **Build for Bharat** hackathon (Education theme).
 ## Quick Start
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/kauongit/Varg
 cd Varg
 docker compose up --build
 ```
@@ -93,7 +93,3 @@ Storage: In-memory Map → /data/lessons.json (Docker volume)
 ## Live Demo
 
 > **Link:** _(deploy and paste URL here)_
-
-## License
-
-MIT
