@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Varg (वर्ग) — Voice Classroom Assistant</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <meta name="description" content="Voice-first classroom assistant for Indian schools. Record lessons, generate revision notes, and quiz students — all by voice.">
+  <meta name="theme-color" content="#1565C0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏫</text></svg>">
+</head>
+<body>
+  <div class="app">
+    <!-- Global notice -->
+    <div id="global-notice" class="notice hidden"></div>
+
+    <!-- ===== HOME VIEW ===== -->
+    <div id="view-home" class="view">
+      <div class="header">
+        <h1>Varg <span class="devanagari">(वर्ग)</span></h1>
+        <p class="tagline">Voice-first classroom assistant</p>
+      </div>
+
+      <!-- Status Panel -->
+      <div class="status-panel" id="status-panel">
+        <div class="status-row">
+          <span class="status-label">🔊 Voice</span>
+          <span id="status-voice" class="status-value">checking...</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">🤖 AI generation</span>
+          <span id="status-ai" class="status-value">checking...</span>
+        </div>
+      </div>
+
+      <!-- Chrome notice for non-Chrome -->
+      <div id="chrome-notice" class="chrome-notice hidden">
+        ⚠️ Please use Chrome for voice input. You can paste your lesson transcript below.
+      </div>
+
+      <!-- Language + Class + Subject -->
+      <div class="card">
+        <div class="select-group">
+          <label for="select-lang">Language / भाषा</label>
+          <select id="select-lang" onchange="onLanguageChange(this.value)">
+            <option value="hi-IN">हिंदी (Hindi)</option>
+            <option value="mr-IN">मराठी (Marathi)</option>
+            <option value="en-IN">English (India)</option>
+          </select>
+        </div>
+        <div class="flex-row gap-8">
+          <div class="select-group" style="flex:1">
+            <label for="input-class">Class</label>
+            <input type="text" id="input-class" placeholder="e.g. Class 6">
+          </div>
+          <div class="select-group" style="flex:1">
+            <label for="input-subject">Subject</label>
+            <input type="text" id="input-subject" placeholder="e.g. Science">
+          </div>
+        </div>
+
+        <!-- Big Start Button -->
+        <button id="btn-record" class="btn btn-primary btn-lg mt-16" onclick="startRecording()" data-t="startClass">
+          🎙️ Start Class
+        </button>
+
+        <button id="btn-toggle-paste" class="btn btn-outline btn-sm mt-8" onclick="togglePasteFallback()">
+          ✏️ Or paste lesson transcript
+        </button>
+
+        <!-- No key message -->
+        <div id="no-key-message" class="hidden mt-16">
+          <div class="notice">
+            GEMINI_API_KEY not set. AI generation is unavailable, but you can test the full voice flow with a sample lesson.
+          </div>
+          <button class="btn btn-accent mt-8" onclick="useSampleLesson()" data-t="useSample">
+            📚 Use Sample Lesson
+          </button>
+        </div>
+
+        <!-- Paste fallback (auto-shown for non-Chrome, toggleable on Chrome) -->
+        <div id="paste-fallback" class="hidden mt-16">
+          <div class="notice info" id="paste-info-msg">
+            Paste your lesson transcript below:
+          </div>
+          <textarea id="paste-transcript" placeholder="Paste your lesson transcript here..."></textarea>
+          <button id="btn-generate-paste" class="btn btn-primary btn-sm mt-8" onclick="usePastedTranscript()">
+            ✨ Generate Lesson
+          </button>
+        </div>
+      </div>
+
+      <!-- Sample lesson card -->
+      <div class="card text-center">
+        <p style="font-size:14px;color:var(--text-secondary)">No microphone? No API key? Try the built-in sample.</p>
+        <button id="btn-use-sample" class="btn btn-outline btn-sm mt-8" onclick="useSampleLesson()" data-t="useSample">
+          📚 Use Sample Lesson
+        </button>
+        <p style="font-size:12px;color:var(--text-secondary);margin-top:8px">
+          Class 6 Science: Photosynthesis — full voice quiz included
+        </p>
+      </div>
+    </div>
+
+    <!-- ===== TEACHER RECORDING VIEW ===== -->
+    <div id="view-teacher" class="view hidden">
+      <div class="header">
+        <h1>🔴 Recording</h1>
+        <p class="tagline" id="recording-status" data-t="recording">Listening...</p>
+      </div>
+
+      <div class="card">
+        <h2>Live Transcript</h2>
+        <div id="transcript-display" class="transcript-box">
+          <span class="interim">Waiting for speech...</span>
+        </div>
+        <button id="btn-record-stop" class="btn btn-recording btn-lg mt-16" onclick="stopRecording()" data-t="endClass">
+          ⏹️ End Class
+        </button>
+      </div>
+
+      <div id="no-transcript-notice" class="hidden">
+        <div class="notice">No speech detected. Try pasting your transcript or use the sample lesson.</div>
+        <textarea id="paste-transcript-teacher" placeholder="Paste transcript here..."></textarea>
+        <div class="flex-col gap-8 mt-8">
+          <button class="btn btn-primary btn-sm" onclick="useTeacherPastedTranscript()">
+            Generate from text
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="useSampleLesson()">
+            Use sample lesson
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GENERATING VIEW ===== -->
+    <div id="view-generating" class="view hidden">
+      <div class="loading-overlay">
+        <div class="spinner"></div>
+        <h2 data-t="generating">✨ Generating...</h2>
+        <p>Creating revision notes, summary, quiz, and lesson log.</p>
+      </div>
+    </div>
+
+    <!-- ===== RESULT VIEW (Teacher sees after generation) ===== -->
+    <div id="view-result" class="view hidden">
+      <div class="header">
+        <h1>✅ Lesson Ready</h1>
+      </div>
+
+      <!-- Share -->
+      <div class="card">
+        <h2 data-t="shareLink">Student Link</h2>
+        <div class="share-link">
+          <input type="text" id="share-url" readonly>
+          <button id="btn-copy" class="btn btn-primary btn-sm" onclick="copyShareLink()">📋 Copy</button>
+        </div>
+        <a id="btn-whatsapp" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp mt-8" data-t="whatsappShare">
+          💬 Share on WhatsApp
+        </a>
+        <a id="btn-open-student" href="#" class="btn btn-outline btn-sm mt-8">
+          👧 Open Student View
+        </a>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <h2>📝 Revision Notes</h2>
+        <ul id="result-notes" class="notes-list"></ul>
+      </div>
+
+      <!-- Summary -->
+      <div class="card">
+        <h2>🔊 Spoken Summary</h2>
+        <p id="result-summary" style="font-size:14px; line-height:1.6"></p>
+        <button class="btn btn-outline btn-sm mt-8" onclick="speakText(state.currentLesson.summary, state.language)">
+          🔊 Play Summary
+        </button>
+      </div>
+
+      <!-- Quiz preview -->
+      <div class="card">
+        <h2>📝 Oral Quiz (<span id="result-quiz-count">5</span> questions)</h2>
+        <ol id="result-quiz-list" style="padding-left:20px;font-size:14px;line-height:1.6"></ol>
+      </div>
+
+      <!-- Clean Transcript -->
+      <div class="card">
+        <h2>📄 Clean Transcript</h2>
+        <p id="result-transcript" style="font-size:14px; line-height:1.6; color:var(--text-secondary)"></p>
+      </div>
+
+      <!-- Lesson Log -->
+      <div class="card">
+        <h2>📋 Lesson Log</h2>
+        <dl id="result-log" class="lesson-log"></dl>
+      </div>
+
+      <button class="btn btn-primary mt-16" onclick="newClass()" data-t="newClass">
+        🏫 New Class
+      </button>
+    </div>
+
+    <!-- ===== STUDENT VIEW ===== -->
+    <div id="view-student" class="view hidden">
+      <div class="header">
+        <h1>Varg <span class="devanagari">(वर्ग)</span></h1>
+        <p class="tagline">Voice revision &amp; quiz</p>
+      </div>
+
+      <div class="card">
+        <div id="student-info">Loading lesson...</div>
+      </div>
+
+      <!-- TTS fallback notice -->
+      <div id="tts-fallback-notice" class="notice hidden"></div>
+
+      <!-- One-tap Voice Flow -->
+      <div id="student-listen-section" class="card hidden">
+        <h2>🔊 Listen &amp; Voice Quiz</h2>
+        <p style="font-size:14px;color:var(--text-secondary);margin-bottom:12px">
+          Tap once to hear the lesson summary, followed automatically by the 5-question voice quiz.
+        </p>
+        <button id="btn-listen" class="btn btn-accent btn-lg" onclick="listenAndStartQuiz()" data-t="listen">
+          🔊 Listen
+        </button>
+        <button id="btn-skip-to-quiz" class="btn btn-outline btn-sm mt-8 hidden" onclick="skipToQuiz()">
+          ⏭️ Go to Quiz Now
+        </button>
+      </div>
+
+      <!-- Notes for student -->
+      <div class="card">
+        <h2>📝 Revision Notes</h2>
+        <ul id="student-notes" class="notes-list"></ul>
+      </div>
+    </div>
+
+    <!-- ===== QUIZ VIEW ===== -->
+    <div id="view-quiz" class="view hidden">
+      <div class="header">
+        <h1>📝 Voice Quiz</h1>
+        <p id="quiz-question-num" class="tagline">1 / 5</p>
+      </div>
+
+      <div id="tts-fallback-notice-quiz" class="notice hidden"></div>
+
+      <div id="quiz-active">
+        <div class="card">
+          <div id="quiz-question-text" class="quiz-question"></div>
+          <div id="quiz-status-banner" class="quiz-status hidden"></div>
+          <div id="quiz-heard-answer" class="notice info hidden"></div>
+          <div id="quiz-result" class="quiz-result hidden"></div>
+
+          <button id="btn-answer" class="btn btn-accent btn-lg mt-16 hidden" onclick="recordAnswer()" data-t="speakNow">
+            🎙️ Speak now...
+          </button>
+
+          <!-- Text fallback for quiz when mic is unavailable/unsupported -->
+          <div id="quiz-text-fallback" class="hidden mt-8">
+            <input type="text" id="quiz-text-input" placeholder="Type your answer...">
+            <button id="btn-submit-text-answer" class="btn btn-primary btn-sm mt-8" onclick="submitTextAnswer()">Submit Answer</button>
+          </div>
+
+          <button id="btn-next-question" class="btn btn-primary mt-8 hidden" onclick="nextQuestion()">
+            ➡️ Next Question
+          </button>
+        </div>
+      </div>
+
+      <div id="quiz-score-area" class="hidden">
+        <div class="card">
+          <div class="score-display">
+            <div id="quiz-score-number" class="score-number">0 / 5</div>
+            <div id="quiz-score-label" class="score-label">Score</div>
+          </div>
+          <button class="btn btn-outline mt-8" onclick="listenAndStartQuiz()">
+            🔁 Listen &amp; Try Again
+          </button>
+          <button class="btn btn-primary mt-8" onclick="newClass()">
+            🏠 Home
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

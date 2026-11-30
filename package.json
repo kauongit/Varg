@@ -1,0 +1,15 @@
+{
+  "name": "varg",
+  "version": "1.0.0",
+  "description": "Voice-first classroom assistant for Indian schools",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": ["education", "voice", "india", "classroom"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  varg:
+    build: .
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      - PORT=${PORT:-3000}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
+      - DAILY_GENERATION_CAP=${DAILY_GENERATION_CAP:-200}
+    volumes:
+      - varg-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${PORT:-3000}/healthz"]
+      interval: 30s
+      timeout: 5s
+      start-period: 10s
+      retries: 3
+
+volumes:
+  varg-data:
